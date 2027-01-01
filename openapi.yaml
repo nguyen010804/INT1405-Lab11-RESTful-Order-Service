@@ -1,0 +1,265 @@
+openapi: 3.0.3
+info:
+  title: Order Management Service
+  version: 1.0.0
+  description: |
+    Bài lab Lecture 11, môn INT1405 Hệ thống Phân tán.
+    Vòng đời đơn hàng: `CREATED -> PAID -> SHIPPED`, hoặc `CREATED -> CANCELLED`.
+    Client đọc `_links` trong phản hồi để biết bước tiếp theo nào hợp lệ.
+servers:
+  - url: http://127.0.0.1:5000
+tags:
+  - name: auth
+    description: Cấp JWT
+  - name: orders
+    description: Quản lý đơn hàng
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/auth/token:
+    post:
+      tags: [auth]
+      operationId: createToken
+      summary: Đăng nhập, nhận JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Credentials'}
+      responses:
+        '200':
+          description: Token dùng cho header Authorization
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Token'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/orders:
+    get:
+      tags: [orders]
+      operationId: listOrders
+      summary: Liệt kê đơn hàng (customer chỉ thấy đơn của mình)
+      parameters:
+        - name: status
+          in: query
+          schema: {$ref: '#/components/schemas/Status'}
+      responses:
+        '200':
+          description: Danh sách đơn hàng
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      tags: [orders]
+      operationId: createOrder
+      summary: Tạo đơn hàng
+      requestBody: {$ref: '#/components/requestBodies/OrderInput'}
+      responses:
+        '201':
+          description: Đã tạo
+          headers:
+            Location:
+              description: URI của đơn vừa tạo
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Order'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/orders/{order_id}:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      tags: [orders]
+      operationId: getOrder
+      summary: Xem một đơn hàng
+      responses:
+        '200': {$ref: '#/components/responses/Order'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      tags: [orders]
+      operationId: replaceOrder
+      summary: Thay toàn bộ danh sách hàng (chỉ khi CREATED)
+      requestBody: {$ref: '#/components/requestBodies/OrderInput'}
+      responses:
+        '200': {$ref: '#/components/responses/Order'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    delete:
+      tags: [orders]
+      operationId: deleteOrder
+      summary: Xóa đơn hàng (chỉ khi CREATED hoặc CANCELLED)
+      responses:
+        '204': {description: Đã xóa}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/v1/orders/{order_id}/pay:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [orders]
+      operationId: payOrder
+      summary: Thanh toán (CREATED -> PAID)
+      responses:
+        '200': {$ref: '#/components/responses/Order'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/v1/orders/{order_id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [orders]
+      operationId: cancelOrder
+      summary: Hủy (CREATED -> CANCELLED)
+      responses:
+        '200': {$ref: '#/components/responses/Order'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/v1/orders/{order_id}/ship:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [orders]
+      operationId: shipOrder
+      summary: Giao hàng (PAID -> SHIPPED, chỉ staff)
+      responses:
+        '200': {$ref: '#/components/responses/Order'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    OrderId:
+      name: order_id
+      in: path
+      required: true
+      schema: {type: integer, minimum: 0}
+      example: 102
+  requestBodies:
+    OrderInput:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/OrderInput'}
+  responses:
+    Order:
+      description: Đơn hàng kèm _links
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Order'}
+    BadRequest:
+      description: Dữ liệu gửi lên không hợp lệ
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Unauthorized:
+      description: Thiếu token, token sai hoặc hết hạn
+      headers:
+        WWW-Authenticate:
+          schema: {type: string}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Forbidden:
+      description: Vai trò không được phép
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    NotFound:
+      description: Không tìm thấy đơn hàng
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Conflict:
+      description: Trạng thái hiện tại không cho phép thao tác
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+  schemas:
+    Status:
+      type: string
+      enum: [CREATED, PAID, SHIPPED, CANCELLED]
+    Credentials:
+      type: object
+      required: [username, password]
+      properties:
+        username: {type: string, example: alice}
+        password: {type: string, format: password, example: alice123}
+    Token:
+      type: object
+      required: [access_token, token_type, expires_in]
+      properties:
+        access_token: {type: string}
+        token_type: {type: string, enum: [Bearer]}
+        expires_in: {type: integer, description: Số giây, example: 3600}
+    Item:
+      type: object
+      required: [sku, quantity, unit_price]
+      additionalProperties: false
+      properties:
+        sku: {type: string, minLength: 1, example: MS-07}
+        quantity: {type: integer, minimum: 1, example: 2}
+        unit_price: {type: integer, minimum: 0, description: Đơn giá (VND), example: 250000}
+    OrderInput:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/Item'}
+    Link:
+      type: object
+      required: [href, method]
+      properties:
+        href: {type: string, example: /api/v1/orders/102/pay}
+        method: {type: string, enum: [GET, POST, PUT, DELETE]}
+    Order:
+      type: object
+      required: [id, customer, status, items, total, _links]
+      properties:
+        id: {type: integer, example: 102}
+        customer: {type: string, example: alice}
+        status: {$ref: '#/components/schemas/Status'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/Item'}
+        total: {type: integer, example: 590000}
+        _links:
+          type: object
+          description: Chỉ chứa các bước hợp lệ ở trạng thái và vai trò hiện tại
+          additionalProperties: {$ref: '#/components/schemas/Link'}
+    OrderList:
+      type: object
+      required: [count, orders, _links]
+      properties:
+        count: {type: integer}
+        orders:
+          type: array
+          items: {$ref: '#/components/schemas/Order'}
+        _links:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/Link'}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: {type: string, example: CONFLICT}
+            message: {type: string, example: Cannot delete paid order.}

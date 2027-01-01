@@ -1,0 +1,53 @@
+SERVER Order Service: http://127.0.0.1:5050/api/v1/orders | Swagger UI: http://127.0.0.1:5050/docs
+SERVER  * Serving Flask app 'app'
+SERVER  * Debug mode: off
+
+=== 1. JWT ===
+SERVER [HTTP GET /api/v1/orders] -> 401 Unauthorized | Thiếu header Authorization: Bearer <token>
+   PASS không có token: mong đợi 401, nhận 401
+SERVER [HTTP GET /api/v1/orders] -> 401 Unauthorized | Token không hợp lệ
+   PASS token giả: mong đợi 401, nhận 401
+SERVER [HTTP POST /api/v1/auth/token] -> 401 Unauthorized | Sai tên đăng nhập hoặc mật khẩu
+   PASS sai mật khẩu: mong đợi 401, nhận 401
+SERVER [HTTP POST /api/v1/auth/token] -> 200 OK | JWT issued.
+   PASS đăng nhập alice: mong đợi 200, nhận 200
+SERVER [HTTP POST /api/v1/auth/token] -> 200 OK | JWT issued.
+   PASS đăng nhập staff: mong đợi 200, nhận 200
+
+=== 2. CRUD và status code ===
+SERVER [HTTP GET /api/v1/orders/102] -> 200 OK | Payload + HATEOAS _links returned.
+   PASS xem đơn 102: mong đợi 200, nhận 200
+SERVER [HTTP GET /api/v1/orders/999] -> 404 Not Found | Không tìm thấy đơn hàng 999
+   PASS đơn không tồn tại: mong đợi 404, nhận 404
+SERVER [HTTP GET /api/v1/orders/103] -> 404 Not Found | Không tìm thấy đơn hàng 103
+   PASS đơn của bob: mong đợi 404, nhận 404
+SERVER [HTTP POST /api/v1/orders] -> 201 Created | Order 104 created.
+   PASS tạo đơn: mong đợi 201, nhận 201
+SERVER [HTTP POST /api/v1/orders] -> 400 Bad Request | items[0].quantity phải là số nguyên >= 1
+   PASS số lượng âm: mong đợi 400, nhận 400
+SERVER [HTTP PUT /api/v1/orders/104] -> 200 OK | Order items replaced.
+   PASS sửa đơn vừa tạo: mong đợi 200, nhận 200
+SERVER [HTTP DELETE /api/v1/orders/104] -> 204 No Content | Order deleted.
+   PASS xóa đơn vừa tạo: mong đợi 204, nhận 204
+
+=== 3. HATEOAS: client đi theo _links, không tự ghép URL ===
+SERVER [HTTP GET /api/v1/orders/102] -> 200 OK | Payload + HATEOAS _links returned.
+   PASS xem đơn 102: mong đợi 200, nhận 200
+   _links ở trạng thái CREATED: self, collection, pay, cancel, update, delete
+SERVER [HTTP POST /api/v1/orders/102/pay] -> 200 OK | JWT Validated | State Updated to PAID.
+   PASS theo link 'pay': mong đợi 200, nhận 200
+   _links ở trạng thái PAID: self, collection
+SERVER [HTTP POST /api/v1/orders/102/pay] -> 409 Conflict | Cannot pay paid order.
+   PASS trả tiền lần hai: mong đợi 409, nhận 409
+SERVER [HTTP DELETE /api/v1/orders/102] -> 409 Conflict | Cannot delete paid order.
+   PASS xóa đơn đã trả tiền: mong đợi 409, nhận 409
+SERVER [HTTP POST /api/v1/orders/102/ship] -> 403 Forbidden | Vai trò 'customer' không được phép ship
+   PASS alice tự giao hàng: mong đợi 403, nhận 403
+SERVER [HTTP GET /api/v1/orders/102] -> 200 OK | Payload + HATEOAS _links returned.
+   PASS staff xem đơn 102: mong đợi 200, nhận 200
+   _links ở trạng thái PAID: self, collection, ship
+SERVER [HTTP POST /api/v1/orders/102/ship] -> 200 OK | JWT Validated | State Updated to SHIPPED.
+   PASS theo link 'ship': mong đợi 200, nhận 200
+   _links ở trạng thái SHIPPED: self, collection
+
+=== TỔNG KẾT: 19/19 kiểm tra đạt ===

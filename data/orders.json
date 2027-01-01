@@ -1,0 +1,9 @@
+[
+  {"id": 101, "customer": "alice", "status": "PAID",
+   "items": [{"sku": "KB-01", "quantity": 1, "unit_price": 750000}]},
+  {"id": 102, "customer": "alice", "status": "CREATED",
+   "items": [{"sku": "MS-07", "quantity": 2, "unit_price": 250000},
+             {"sku": "PAD-3", "quantity": 1, "unit_price": 90000}]},
+  {"id": 103, "customer": "bob", "status": "CREATED",
+   "items": [{"sku": "HD-22", "quantity": 1, "unit_price": 1290000}]}
+]

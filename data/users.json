@@ -1,0 +1,17 @@
+{
+  "_note": "Tài khoản mẫu cho bài lab. Mật khẩu gốc ghi trong README.",
+  "users": {
+    "alice": {
+      "role": "customer",
+      "password_hash": "scrypt:32768:8:1$Yo5XJucuabvODPmW$9eb9d387729ea1b72cd595be5f34e910f2a44767d81d813fdcaaec75e9ecd67fe774df8799d5551270eca87796013df625a9a885a3032b940252dc7e24905446"
+    },
+    "bob": {
+      "role": "customer",
+      "password_hash": "scrypt:32768:8:1$BDhizF11S9HW7uhx$76feef12939c5296c43516da4919b74440212d7a5bbbfb71d8d2dc574534d604066276a341cb8f97a2988ff27308227932b93234e5a2695e176b37be68830a1e"
+    },
+    "staff": {
+      "role": "staff",
+      "password_hash": "scrypt:32768:8:1$u6nD5EP8FEb2aiSg$b645049d6eb5ccfd511396c7bbe57de0e1ccdc47147ac976441adc045ddf0e98000ed3f664d95da7011e97fbecff7b43b09a84f58f8ca55bc1f35a2bfaf91cc6"
+    }
+  }
+}
